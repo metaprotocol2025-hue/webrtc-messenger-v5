@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Приватный Мессенджер</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+        
+        .title {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+        
+        .status {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s ease;
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .link-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 2px dashed #dee2e6;
+        }
+        
+        .link-display {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 14px;
+            color: #495057;
+            margin: 15px 0;
+        }
+        
+        .form-group {
+            margin: 20px 0;
+        }
+        
+        .input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🔒 Приватный Мессенджер</h1>
+        
+        <div id="status" class="status info">
+            Проверяем подключение к серверу...
+        </div>
+        
+        <div id="loginForm" class="hidden">
+            <div class="form-group">
+                <input type="text" id="username" class="input" placeholder="Введите ваше имя" />
+            </div>
+            <button class="button" onclick="createUser()">Создать аккаунт</button>
+        </div>
+        
+        <div id="userInfo" class="hidden">
+            <h3>Добро пожаловать, <span id="userName"></span>!</h3>
+            <div class="link-section">
+                <h4>Ваша уникальная ссылка:</h4>
+                <div id="userLink" class="link-display"></div>
+                <button class="button" onclick="copyLink()">📋 Скопировать ссылку</button>
+            </div>
+            <button class="button" onclick="startChat()">💬 Начать общение</button>
+        </div>
+        
+        <div id="chatForm" class="hidden">
+            <div class="form-group">
+                <input type="text" id="friendLink" class="input" placeholder="Вставьте ссылку друга" />
+            </div>
+            <button class="button" onclick="connectToFriend()">Подключиться к другу</button>
+            <button class="button" onclick="goBack()">Назад</button>
+        </div>
+        
+        <div id="instructions" class="hidden">
+            <h3>Инструкции:</h3>
+            <ol style="text-align: left; margin: 20px 0;">
+                <li>Скопируйте вашу ссылку</li>
+                <li>Отправьте ссылку другу</li>
+                <li>Друг переходит по ссылке и подключается</li>
+                <li>Начинайте общение!</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        
+        // Проверяем подключение к серверу при загрузке
+        window.onload = function() {
+            checkServer();
+        };
+        
+        async function checkServer() {
+            const status = document.getElementById('status');
+            
+            try {
+                const response = await fetch('http://localhost:3001/api/create-user', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username: 'test' })
+                });
+                
+                if (response.ok) {
+                    status.className = 'status success';
+                    status.textContent = '✅ Сервер работает! Готов к использованию.';
+                    document.getElementById('loginForm').classList.remove('hidden');
+                } else {
+                    throw new Error('Сервер не отвечает');
+                }
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = '❌ Ошибка подключения к серверу. Убедитесь, что сервер запущен на порту 3001.';
+            }
+        }
+        
+        async function createUser() {
+            const username = document.getElementById('username').value.trim();
+            if (!username) {
+                alert('Введите имя пользователя');
+                return;
+            }
+            
+            const status = document.getElementById('status');
+            status.className = 'status info';
+            status.textContent = 'Создание аккаунта...';
+            
+            try {
+                const response = await fetch('http://localhost:3001/api/create-user', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    currentUser = data.user;
+                    
+                    status.className = 'status success';
+                    status.textContent = '✅ Аккаунт создан успешно!';
+                    
+                    document.getElementById('loginForm').classList.add('hidden');
+                    document.getElementById('userInfo').classList.remove('hidden');
+                    document.getElementById('userName').textContent = currentUser.username;
+                    document.getElementById('userLink').textContent = `${window.location.origin}?link=${currentUser.link}`;
+                } else {
+                    throw new Error('Ошибка создания пользователя');
+                }
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = '❌ Ошибка создания аккаунта: ' + error.message;
+            }
+        }
+        
+        function copyLink() {
+            const link = document.getElementById('userLink').textContent;
+            navigator.clipboard.writeText(link).then(() => {
+                alert('Ссылка скопирована в буфер обмена!');
+            });
+        }
+        
+        function startChat() {
+            document.getElementById('userInfo').classList.add('hidden');
+            document.getElementById('chatForm').classList.remove('hidden');
+            document.getElementById('instructions').classList.remove('hidden');
+        }
+        
+        function goBack() {
+            document.getElementById('chatForm').classList.add('hidden');
+            document.getElementById('instructions').classList.add('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+        }
+        
+        async function connectToFriend() {
+            const friendLink = document.getElementById('friendLink').value.trim();
+            if (!friendLink) {
+                alert('Введите ссылку друга');
+                return;
+            }
+            
+            const status = document.getElementById('status');
+            status.className = 'status info';
+            status.textContent = 'Подключение к другу...';
+            
+            try {
+                const link = friendLink.includes('?link=') 
+                    ? friendLink.split('?link=')[1] 
+                    : friendLink;
+                
+                const response = await fetch(`http://localhost:3001/api/user/${link}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    status.className = 'status success';
+                    status.textContent = `✅ Подключен к ${data.user.username}! Теперь вы можете общаться.`;
+                } else {
+                    throw new Error('Пользователь не найден');
+                }
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = '❌ Ошибка подключения: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
